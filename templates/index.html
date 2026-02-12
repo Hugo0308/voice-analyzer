@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎵 语音性格分析</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .record-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .record-btn {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            font-size: 40px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .record-btn.recording {
+            background: #ff4757;
+            animation: pulse 1s infinite;
+        }
+        
+        .record-btn:not(.recording) {
+            background: #667eea;
+        }
+        
+        .record-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .status {
+            color: #666;
+            font-size: 14px;
+            margin-top: 15px;
+        }
+        
+        .prompts {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: left;
+        }
+        
+        .prompts h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .prompt-item {
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #333;
+        }
+        
+        .prompt-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .progress {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        
+        .progress-item {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 8px;
+            margin: 0 3px;
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .progress-item.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .progress-item.done {
+            background: #28a745;
+            color: white;
+        }
+        
+        .result {
+            display: none;
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #eee;
+        }
+        
+        .result.show {
+            display: block;
+        }
+        
+        .result h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .trait {
+            margin-bottom: 15px;
+        }
+        
+        .trait-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .trait-bar {
+            height: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .trait-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+        
+        .description {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .description p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        
+        .upload-section {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .upload-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .upload-btn:hover {
+            background: #218838;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 语音性格分析</h1>
+        <p class="subtitle">用AI分析你的声音特质</p>
+        
+        <div class="progress">
+            <div class="progress-item" id="prog1">1. 自然</div>
+            <div class="progress-item" id="prog2">2. 温柔</div>
+            <div class="progress-item" id="prog3">3. 开心</div>
+            <div class="progress-item" id="prog4">4. 认真</div>
+        </div>
+        
+        <div class="prompts">
+            <h3>📝 请依次朗读以下内容：</h3>
+            <div class="prompt-item" id="prompt1">1. 用自然的声音说："很高兴认识你"</div>
+            <div class="prompt-item" id="prompt2">2. 用温柔的声音说："我喜欢你"</div>
+            <div class="prompt-item" id="prompt3">3. 用开心的声音说："我们去玩吧！"</div>
+            <div class="prompt-item" id="prompt4">4. 用认真的声音说："我有很重要的事"</div>
+        </div>
+        
+        <div class="record-section">
+            <button class="record-btn" id="recordBtn" onclick="toggleRecord()">🎤</button>
+            <p class="status" id="status">点击按钮开始录音</p>
+        </div>
+        
+        <div class="upload-section">
+            <p style="color: #999; font-size: 12px; margin-bottom: 10px;">或者上传音频文件</p>
+            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">📁 选择文件</button>
+            <input type="file" id="fileInput" accept="audio/*" onchange="uploadFile(event)">
+        </div>
+        
+        <div class="result" id="result">
+            <h2>📊 分析结果</h2>
+            
+            <div class="trait">
+                <div class="trait-label">
+                    <span>磁性</span>
+                    <span id="magnetismValue">0%</span>
+                </div>
+                <div class="trait-bar">
+                    <div class="trait-fill" id="magnetismBar" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="trait">
+                <div class="trait-label">
+                    <span>温柔</span>
+                    <span id="gentlenessValue">0%</span>
+                </div>
+                <div class="trait-bar">
+                    <div class="trait-fill" id="gentlenessBar" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="trait">
+                <div class="trait-label">
+                    <span>活泼</span>
+                    <span id="livelinessValue">0%</span>
+                </div>
+                <div class="trait-bar">
+                    <div class="trait-fill" id="livelinessBar" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="trait">
+                <div class="trait-label">
+                    <span>成熟</span>
+                    <span id="maturityValue">0%</span>
+                </div>
+                <div class="trait-bar">
+                    <div class="trait-fill" id="maturityBar" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="description">
+                <p id="description"></p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+        let currentIndex = 0;
+        let audioBlobs = [];
+        
+        const prompts = [
+            { text: "很高兴认识你", emotion: "自然" },
+            { text: "我喜欢你", emotion: "温柔" },
+            { text: "我们去玩吧！", emotion: "开心" },
+            { text: "我有很重要的事", emotion: "认真" }
+        ];
+        
+        async function init() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                
+                mediaRecorder.ondataavailable = event => {
+                    audioChunks.push(event.data);
+                };
+                
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    audioBlobs.push(audioBlob);
+                    audioChunks = [];
+                    currentIndex++;
+                    updateProgress();
+                    
+                    if (currentIndex < 4) {
+                        setTimeout(() => {
+                            document.getElementById('status').textContent = 
+                                `点击录音，说：${prompts[currentIndex].text}`;
+                        }, 500);
+                    } else {
+                        // 所有录音完成，分析
+                        analyzeAllRecordings();
+                    }
+                };
+                
+            } catch (err) {
+                document.getElementById('status').textContent = 
+                    '无法访问麦克风，请检查权限或使用上传功能';
+                console.error(err);
+            }
+        }
+        
+        function toggleRecord() {
+            const btn = document.getElementById('recordBtn');
+            const status = document.getElementById('status');
+            
+            if (btn.classList.contains('recording')) {
+                // 停止录音
+                mediaRecorder.stop();
+                btn.classList.remove('recording');
+            } else {
+                // 开始录音
+                if (currentIndex >= 4) {
+                    status.textContent = '所有录音已完成，点击查看结果';
+                    return;
+                }
+                
+                audioChunks = [];
+                mediaRecorder.start();
+                btn.classList.add('recording');
+                status.textContent = `🔴 录音中... 说「${prompts[currentIndex].text}」`;
+            }
+        }
+        
+        function updateProgress() {
+            for (let i = 1; i <= 4; i++) {
+                const item = document.getElementById('prog' + i);
+                if (i <= currentIndex) {
+                    item.classList.remove('active');
+                    item.classList.add('done');
+                } else if (i === currentIndex + 1) {
+                    item.classList.remove('done');
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active', 'done');
+                }
+            }
+        }
+        
+        async function analyzeAllRecordings() {
+            document.getElementById('status').textContent = '正在分析...';
+            
+            const formData = new FormData();
+            
+            for (let i = 0; i < audioBlobs.length; i++) {
+                formData.append('audio' + i, audioBlobs[i], 'recording' + i + '.wav');
+            }
+            
+            // 发送第一个录音进行分析
+            const testFormData = new FormData();
+            testFormData.append('audio', audioBlobs[0]);
+            
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: testFormData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showResult(result);
+                } else {
+                    document.getElementById('status').textContent = '分析失败：' + result.error;
+                }
+            } catch (err) {
+                document.getElementById('status').textContent = '网络错误，请重试';
+                console.error(err);
+            }
+        }
+        
+        async function uploadFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            document.getElementById('status').textContent = '正在分析...';
+            
+            const formData = new FormData();
+            formData.append('audio', file);
+            
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showResult(result);
+                } else {
+                    document.getElementById('status').textContent = '分析失败：' + result.error;
+                }
+            } catch (err) {
+                document.getElementById('status').textContent = '网络错误，请重试';
+                console.error(err);
+            }
+        }
+        
+        function showResult(result) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.classList.add('show');
+            
+            // 更新进度为全部完成
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById('prog' + i).classList.add('done');
+            }
+            
+            document.getElementById('status').textContent = '分析完成！';
+            
+            // 更新柱状图
+            updateBar('magnetism', result.personality.magnetism);
+            updateBar('gentleness', result.personality.gentleness);
+            updateBar('liveliness', result.personality.liveliness);
+            updateBar('maturity', result.personality.maturity);
+            
+            // 更新描述
+            document.getElementById('description').innerHTML = 
+                result.description.join('<br>');
+        }
+        
+        function updateBar(id, value) {
+            document.getElementById(id + 'Value').textContent = value.toFixed(1) + '%';
+            document.getElementById(id + 'Bar').style.width = value + '%';
+        }
+        
+        // 初始化
+        init();
+    </script>
+</body>
+</html>
